@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Product - IMS Pro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center flex-grow-1 py-4">
+    <div class="col-lg-6 col-md-8 col-sm-10">
+        <div class="card border-0 shadow-lg">
+            <div class="card-header bg-primary text-white py-3 px-4 d-flex align-items-center">
+                <i class="bi bi-box-seam fs-4 me-2"></i>
+                <h5 class="mb-0 fw-bold">Add New Product</h5>
+            </div>
+
+            <div class="card-body p-4">
+                <p class="text-muted small mb-4">Complete the fields below to register a new product in your inventory system. Mandatory fields are marked with (*).</p>
+
+                <form method="POST" action="{{ url_for('add_product') }}" class="needs-validation" novalidate>
+                    <!-- Product Name -->
+                    <div class="mb-3">
+                        <label for="product_name" class="form-label fw-semibold">Product Name *</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted"><i class="bi bi-type"></i></span>
+                            <input type="text" id="product_name" name="product_name" class="form-control" placeholder="e.g., iPhone 15 Pro Max" required>
+                            <div class="invalid-feedback">Please enter a product name.</div>
+                        </div>
+                    </div>
+
+                    <!-- Category -->
+                    <div class="mb-3">
+                        <label for="category_id" class="form-label fw-semibold">Category *</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted"><i class="bi bi-tag"></i></span>
+                            <select id="category_id" name="category_id" class="form-select" required>
+                                <option value="">Select a category</option>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}">{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback">Please select a product category.</div>
+                        </div>
+                    </div>
+
+                    <!-- Quantity & Price Row -->
+                    <div class="row g-3 mb-4">
+                        <!-- Quantity -->
+                        <div class="col-md-6">
+                            <label for="quantity" class="form-label fw-semibold">Initial Quantity</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-boxes"></i></span>
+                                <input type="number" id="quantity" name="quantity" class="form-control" value="0" min="0" required>
+                                <div class="invalid-feedback">Please enter a valid quantity.</div>
+                            </div>
+                            <div class="form-text">Must be 0 or greater.</div>
+                        </div>
+
+                        <!-- Price -->
+                        <div class="col-md-6">
+                            <label for="price" class="form-label fw-semibold">Price (₹)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-currency-rupee"></i></span>
+                                <input type="number" id="price" name="price" class="form-control" value="0.00" step="0.01" min="0" required>
+                                <div class="invalid-feedback">Please enter a valid price.</div>
+                            </div>
+                            <div class="form-text">Must be 0.00 or greater.</div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="d-flex gap-3 justify-content-end">
+                        <a href="{{ url_for('products') }}" class="btn btn-outline-secondary px-4">
+                            <i class="bi bi-x-lg me-1"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-lg me-1"></i> Add Product
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Bootstrap validation script
+    (function () {
+        'use strict'
+        var forms = document.querySelectorAll('.needs-validation')
+        Array.prototype.slice.call(forms)
+            .forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (!form.checkValidity()) {
+                        event.preventDefault()
+                        event.stopPropagation()
+                    }
+                    form.classList.add('was-validated')
+                }, false)
+            })
+    })()
+</script>
+{% endblock %}

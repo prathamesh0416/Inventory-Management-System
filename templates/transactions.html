@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}Transactions - IMS Pro{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h2 class="fw-bold mb-1">Transaction History</h2>
+        <p class="text-muted">View and filter all historical inventory movements, stock additions, and deductions.</p>
+    </div>
+</div>
+
+<!-- Advanced Filter Panel -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white border-0 py-3">
+        <h6 class="card-title fw-bold text-dark mb-0 d-flex align-items-center">
+            <i class="bi bi-funnel-fill text-primary me-2"></i> Filter Transactions
+        </h6>
+    </div>
+    <div class="card-body pt-0">
+        <form method="GET" class="row g-3">
+            <!-- Filter by Product -->
+            <div class="col-md-3">
+                <label for="product" class="form-label small fw-semibold text-secondary">Product</label>
+                <select id="product" name="product" class="form-select">
+                    <option value="">All Products</option>
+                    {% for product in products %}
+                    <option value="{{ product.id }}" {% if product.id|string == product_id %}selected{% endif %}>{{ product.product_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Filter by Type -->
+            <div class="col-md-3">
+                <label for="type" class="form-label small fw-semibold text-secondary">Movement Type</label>
+                <select id="type" name="type" class="form-select">
+                    <option value="">All Types</option>
+                    <option value="IN" {% if transaction_type == 'IN' %}selected{% endif %}>Stock In (Incoming)</option>
+                    <option value="OUT" {% if transaction_type == 'OUT' %}selected{% endif %}>Stock Out (Outgoing)</option>
+                </select>
+            </div>
+
+            <!-- Filter by Date From -->
+            <div class="col-md-2.5">
+                <label for="from" class="form-label small fw-semibold text-secondary">Date From</label>
+                <input type="date" id="from" name="from" value="{{ date_from }}" class="form-control">
+            </div>
+
+            <!-- Filter by Date To -->
+            <div class="col-md-2.5">
+                <label for="to" class="form-label small fw-semibold text-secondary">Date To</label>
+                <input type="date" id="to" name="to" value="{{ date_to }}" class="form-control">
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="col-md-1 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary w-100" title="Apply Filters">
+                    <i class="bi bi-filter"></i>
+                </button>
+                {% if product_id or transaction_type or date_from or date_to %}
+                <a href="{{ url_for('transactions') }}" class="btn btn-outline-secondary" title="Clear Filters">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Transactions Table Card -->
+<div class="card border-0 shadow-sm flex-grow-1 mb-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Txn ID</th>
+                    <th>Product</th>
+                    <th class="text-center">Type</th>
+                    <th class="text-center">Quantity</th>
+                    <th>Date</th>
+                    <th class="pe-4">Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for transaction in transactions %}
+                <tr>
+                    <td class="ps-4 text-muted font-monospace">#{{ transaction.id }}</td>
+                    <td class="fw-semibold text-dark">{{ transaction.product_name }}</td>
+                    <td class="text-center">
+                        {% if transaction.transaction_type == 'IN' %}
+                        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center">
+                            <i class="bi bi-arrow-down-left-circle-fill me-1"></i> Stock In
+                        </span>
+                        {% else %}
+                        <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center">
+                            <i class="bi bi-arrow-up-right-circle-fill me-1"></i> Stock Out
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center fw-semibold">
+                        {% if transaction.transaction_type == 'IN' %}
+                        <span class="text-success fw-bold">+{{ transaction.quantity }}</span>
+                        {% else %}
+                        <span class="text-danger fw-bold">-{{ transaction.quantity }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ transaction.date }}</td>
+                    <td class="pe-4 text-muted" style="max-width: 300px;">
+                        <div class="text-truncate" title="{{ transaction.remarks or '-' }}">
+                            {{ transaction.remarks or '-' }}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-muted">
+                        <i class="bi bi-clock-history fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                        No transaction logs match the filter criteria.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination Grid -->
+{% if total_pages > 1 %}
+<nav aria-label="Transactions pagination" class="d-flex justify-content-center mb-4">
+    <ul class="pagination pagination-md shadow-sm">
+        {% if page > 1 %}
+        <li class="page-item">
+            <a class="page-link" href="?product={{ product_id }}&type={{ transaction_type }}&from={{ date_from }}&to={{ date_to }}&page=1" aria-label="First">
+                <span aria-hidden="true">&laquo;&laquo;</span>
+            </a>
+        </li>
+        <li class="page-item">
+            <a class="page-link" href="?product={{ product_id }}&type={{ transaction_type }}&from={{ date_from }}&to={{ date_to }}&page={{ page - 1 }}" aria-label="Previous">
+                <span aria-hidden="true">&laquo;</span>
+            </a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">&laquo;&laquo;</span></li>
+        <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+        {% endif %}
+
+        <li class="page-item active" aria-current="page">
+            <span class="page-link">Page {{ page }} of {{ total_pages }}</span>
+        </li>
+
+        {% if page < total_pages %}
+        <li class="page-item">
+            <a class="page-link" href="?product={{ product_id }}&type={{ transaction_type }}&from={{ date_from }}&to={{ date_to }}&page={{ page + 1 }}" aria-label="Next">
+                <span aria-hidden="true">&raquo;</span>
+            </a>
+        </li>
+        <li class="page-item">
+            <a class="page-link" href="?product={{ product_id }}&type={{ transaction_type }}&from={{ date_from }}&to={{ date_to }}&page={{ total_pages }}" aria-label="Last">
+                <span aria-hidden="true">&raquo;&raquo;</span>
+            </a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+        <li class="page-item disabled"><span class="page-link">&raquo;&raquo;</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% endblock %}

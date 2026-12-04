@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Categories - IMS Pro{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h2 class="fw-bold mb-1">Product Categories</h2>
+        <p class="text-muted">Create, edit, and delete product categories to organize your inventory.</p>
+    </div>
+</div>
+
+<div class="row g-4 flex-grow-1">
+    <!-- Category Form: Left Side (4 Cols on wide screen) -->
+    <div class="col-lg-4">
+        {% if editing_category %}
+        <div class="card border-0 shadow-sm border-start border-warning border-4">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="card-title fw-bold text-warning-emphasis mb-0 d-flex align-items-center">
+                    <i class="bi bi-pencil-square me-2"></i> Edit Category
+                </h5>
+            </div>
+            <div class="card-body pt-0">
+                <form method="POST" action="{{ url_for('edit_category', category_id=editing_category.id) }}" class="needs-validation" novalidate>
+                    <div class="mb-3">
+                        <label for="name" class="form-label fw-semibold">Category Name *</label>
+                        <input type="text" id="name" name="name" class="form-control" value="{{ editing_category.name }}" placeholder="e.g., Electronics" required>
+                        <div class="invalid-feedback">Category name is required.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label fw-semibold">Description</label>
+                        <textarea id="description" name="description" class="form-control" rows="4" placeholder="Brief description of the category...">{{ editing_category.description or '' }}</textarea>
+                    </div>
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <a href="{{ url_for('categories') }}" class="btn btn-outline-secondary px-3">Cancel</a>
+                        <button type="submit" class="btn btn-warning text-dark fw-semibold px-3">Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="card-title fw-bold text-dark mb-0 d-flex align-items-center">
+                    <i class="bi bi-plus-circle-fill text-primary me-2"></i> Add New Category
+                </h5>
+            </div>
+            <div class="card-body pt-0">
+                <form method="POST" action="{{ url_for('add_category') }}" class="needs-validation" novalidate>
+                    <div class="mb-3">
+                        <label for="name" class="form-label fw-semibold">Category Name *</label>
+                        <input type="text" id="name" name="name" class="form-control" placeholder="e.g., Clothing" required>
+                        <div class="invalid-feedback">Category name is required.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label fw-semibold">Description</label>
+                        <textarea id="description" name="description" class="form-control" rows="4" placeholder="Brief description of category items..."></textarea>
+                    </div>
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Add Category
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Category List Table: Right Side (8 Cols on wide screen) -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 py-3 d-flex align-items-center justify-content-between">
+                <h5 class="card-title fw-bold text-dark mb-0">Existing Categories</h5>
+                <span class="badge bg-primary rounded-pill fw-bold">{{ categories|length }} categories</span>
+            </div>
+            <div class="table-responsive flex-grow-1">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Category Name</th>
+                            <th>Description</th>
+                            <th>Created Date</th>
+                            <th class="pe-4 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for category in categories %}
+                        <tr {% if editing_category and editing_category.id == category.id %}class="table-warning-subtle"{% endif %}>
+                            <td class="ps-4">
+                                <div class="fw-semibold text-dark">{{ category.name }}</div>
+                                <small class="text-muted" style="font-size: 0.75rem;">ID: #{{ category.id }}</small>
+                            </td>
+                            <td class="text-muted" style="max-width: 250px;">
+                                <div class="text-truncate" title="{{ category.description or '-' }}">
+                                    {{ category.description or '-' }}
+                                </div>
+                            </td>
+                            <td>{{ category.created_at }}</td>
+                            <td class="pe-4 text-end">
+                                <div class="d-inline-flex gap-2">
+                                    <a href="{{ url_for('edit_category', category_id=category.id) }}" class="btn btn-sm btn-outline-warning" title="Edit Category">
+                                        <i class="bi bi-pencil-fill"></i>
+                                    </a>
+                                    <a href="{{ url_for('delete_category', category_id=category.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this category? Make sure all associated products are deleted or reassigned first.')" title="Delete Category">
+                                        <i class="bi bi-trash-fill"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <i class="bi bi-tags fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                                No categories registered.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Bootstrap validation script
+    (function () {
+        'use strict'
+        var forms = document.querySelectorAll('.needs-validation')
+        Array.prototype.slice.call(forms)
+            .forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (!form.checkValidity()) {
+                        event.preventDefault()
+                        event.stopPropagation()
+                    }
+                    form.classList.add('was-validated')
+                }, false)
+            })
+    })()
+</script>
+{% endblock %}

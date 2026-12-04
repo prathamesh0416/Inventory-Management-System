@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}Stock Out - IMS Pro{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h2 class="fw-bold mb-1">Remove Stock (Stock Out)</h2>
+        <p class="text-muted">Record outgoing inventory items (sales, returns, damages) to deduct from current stock levels.</p>
+    </div>
+</div>
+
+<div class="row g-4 flex-grow-1">
+    <!-- Stock Out Form: Left Side (4 Cols) -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm border-start border-danger border-4">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="card-title fw-bold text-danger mb-0 d-flex align-items-center">
+                    <i class="bi bi-journal-minus me-2"></i> Record Outgoing Stock
+                </h5>
+            </div>
+            <div class="card-body pt-0">
+                <form method="POST" id="stockOutForm" class="needs-validation" novalidate>
+                    <!-- Product Selector -->
+                    <div class="mb-3">
+                        <label for="product_id" class="form-label fw-semibold">Product *</label>
+                        <select id="product_id" name="product_id" class="form-select" required>
+                            <option value="">Select a product</option>
+                            {% for product in products %}
+                            <option value="{{ product.id }}" data-qty="{{ product.quantity }}" {% if request.args.get('product_id')|string == product.id|string %}selected{% endif %}>
+                                {{ product.product_name }} (Available: {{ product.quantity }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="invalid-feedback">Please select a product.</div>
+                    </div>
+
+                    <!-- Quantity -->
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label fw-semibold">Quantity to Remove *</label>
+                        <input type="number" id="quantity" name="quantity" class="form-control" min="1" placeholder="Enter quantity" required>
+                        <div class="invalid-feedback" id="qtyFeedback">Please enter a valid quantity (min 1).</div>
+                    </div>
+
+                    <!-- Transaction Date -->
+                    <div class="mb-3">
+                        <label for="date" class="form-label fw-semibold">Transaction Date</label>
+                        <input type="date" id="date" name="date" class="form-control" value="{{ today }}" required>
+                        <div class="invalid-feedback">Please select a transaction date.</div>
+                    </div>
+
+                    <!-- Remarks -->
+                    <div class="mb-3">
+                        <label for="remarks" class="form-label fw-semibold">Remarks</label>
+                        <textarea id="remarks" name="remarks" class="form-control" rows="3" placeholder="Optional notes (sale, damage, customer name)"></textarea>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-check-lg me-1"></i> Remove Stock
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Stock Out Transactions: Right Side (8 Cols) -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 py-3">
+                <h5 class="card-title fw-bold text-dark mb-0">Recent Stock Out Transactions</h5>
+            </div>
+            <div class="table-responsive flex-grow-1">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Product Name</th>
+                            <th class="text-center">Removed Qty</th>
+                            <th>Date</th>
+                            <th class="pe-4">Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in recent_transactions %}
+                        <tr>
+                            <td class="ps-4 fw-semibold text-dark">{{ transaction.product_name }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1 fw-bold">
+                                    -{{ transaction.quantity }}
+                                </span>
+                            </td>
+                            <td>{{ transaction.date }}</td>
+                            <td class="pe-4 text-muted" style="max-width: 250px;">
+                                <div class="text-truncate" title="{{ transaction.remarks or '-' }}">
+                                    {{ transaction.remarks or '-' }}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <i class="bi bi-receipt fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                                No recent stock deductions recorded.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const productSelect = document.getElementById('product_id');
+        const quantityInput = document.getElementById('quantity');
+        const qtyFeedback = document.getElementById('qtyFeedback');
+
+        function updateQuantityLimits() {
+            const selectedOption = productSelect.options[productSelect.selectedIndex];
+            const maxQty = selectedOption.getAttribute('data-qty');
+            if (maxQty) {
+                const maxVal = parseInt(maxQty);
+                quantityInput.setAttribute('max', maxVal);
+                qtyFeedback.textContent = `Please enter a quantity between 1 and ${maxVal} (Available: ${maxVal})`;
+            } else {
+                quantityInput.removeAttribute('max');
+                qtyFeedback.textContent = 'Please enter a valid quantity (min 1).';
+            }
+        }
+
+        productSelect.addEventListener('change', updateQuantityLimits);
+        // Run on load in case a product is preselected
+        updateQuantityLimits();
+
+        // Bootstrap form validation
+        const form = document.getElementById('stockOutForm');
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    });
+</script>
+{% endblock %}
